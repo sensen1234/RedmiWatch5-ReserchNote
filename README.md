@@ -1,7 +1,7 @@
 # RedmiWatch5-ReserchNote
 RW5研究笔记  
 本人设备为esim版，但此研究笔记大部分内容蓝牙版通用  
-## 表盘（Vela小程序）安装提示无存储空间解决办法  | 将O65m（RedmiWatch5 esim）应用安装显示从20个修改为256个
+## 表盘（Vela小程序）安装提示无存储空间解决办法  | 将O65m（RedmiWatch5 esim）应用安装限制从20个修改为256个
 > [!WARNING]
 > 本方法仅适用于**Redmi Watch5(esim o65m)**，其他设备未经过验证  
 > **刷机有风险**，任何造成设备损坏或数据丢失的后果，**本人概不负责**
