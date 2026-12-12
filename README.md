@@ -221,3 +221,25 @@ ro.product.device.screenshape=rect
 ro.product.device.screendensity=2
 ro.build.fac.version=CONBINE_LTALM055_T674
 ```
+
+## 3.110.078 扩展固件补丁（仅修改 `vela_ap.bin`，实机验证）
+
+在原有 20 个快应用限制基础上，`patch_rmw5.py` 保持默认参数 100% 兼容，并新增以下可选补丁（基址 `0x605C0000`）：
+
+```bash
+# 一键启用全部扩展补丁（支持 --dry-run 仅校验字节不写入）
+python3 patch_rmw5.py 3.110.078.zip --all-extra -o 3.110.078_mod.zip
+```
+
+| 功能 | CLI 参数 | 文件偏移 / VA | 改前 -> 改后 | 说明 |
+| :--- | :--- | :--- | :--- | :--- |
+| 表盘市场安装上限 `20 -> 256` | `--watchface-limit` | `0x55EC10` (`0x60B1EC10`) | `13 2c` -> `ff 2c` | `cmp r4, #0x13` 改为 `#0xff` |
+| 预留空间下限 `350MB -> 32MB` | `--space-32m` | `0x4882F4` / `0x55EC2E` | `b2 f1 af 5f` -> `b2 f1 00 7f` | 快应用与表盘均改为 `cmp.w r2, #0x02000000`，保留 32MB 安全余量 |
+| 连接 iOS 保留第三方快应用 | `--ios-quickapp-keep` | `0x48ABB0` / `0x48AC9C` / `0x48AFE0` | `2e d1`/`1f d1`/`18 d1` -> `e0` | 绕过 `phone_type == 2`（iOS 小米运动健康）隐藏/注销第三方快应用逻辑 |
+| 解除后台 60s 强杀快应用 | `--qapp-bg-keepalive` | `0x489018` (`0x60A49018`) | `90 b5` -> `70 47` | `proxyquickapp` `music_timeout_cb` 直接 `bx lr` |
+| 息屏/后台保留快应用 JS 定时器 | `--qapp-bg-timers` | `0x7AAD18` (`0x60D6AD18`) | `2d e9 f0 43 85 b0` -> `01 20 01 21 70 47` | `AIOTJS::__timer_run`（仅绑定 `stopTimer`/`resumeTimer`）直接返回 `JS_TRUE` |
+| 设置项「心率广播」置顶 | `--hr-broadcast-top` | `0x14AD49C..0x14AD560` | 196B 旋转 `[6]->[0]` | 将设置列表 `[6]` 的心率广播移到第 `[0]` 项 |
+| 「心率广播」跳过二次确认弹窗 | `--hr-broadcast-direct` | 对应条目 `+0x0C` | `37 00 00 00` -> `38 00 00 00` | 子页面 ID 从 `0x00160037` 改为 `0x00160038` 直达开关 |
+| 表盘「指南针」组件一键开广播 | `--wf-compass-hr-broadcast` | `0x96F878` / `0x96F8EA` / `0x96F97C` | 见源码 | 将 `image_click_cb` 中 `app_id=0x18` 重定向至 `0x00160038` |
+| LVGL 触控跟手度微调 | `--ui-snappy` | `0x44A49C` (`0x60A0A49C`) | `0a 0a 03 32 90 01 64 00` -> `06 07 03 28 2c 01 50 00` | `scroll_limit 10->6`, `scroll_throw 10->7`, `gesture 50->40`, `longpress 400->300ms` |
+
